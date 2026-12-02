@@ -1,77 +1,110 @@
-# Todo-list-api
+# Todo List API
 
-This API provides CRUD operations and authentication functionality for managing a system of tasks. It is built **NestJS** and uses **MongoDB** for data storage.
-https://roadmap.sh/projects/todo-list-api
+A task-management REST API built with **NestJS, TypeScript, and MongoDB**. It includes user authentication, token refresh, and task listing with filtering and pagination.
 
 ## Features
 
-- **CRUD operations**: Create, Read, Update, and Delete tasks.
-- **Authentication**: Secure login with JWT, including access token and refresh tokens.
-- **Token management**: Automatically refresh access token using refresh token.
-- **Search & Pagination**: Filter tasks by title, paginate results, and sort by creation date.
-- **Scalable architecture**: Built with modularity and maintainability in mind.
+- User registration and login
+- JWT-based authentication with access and refresh tokens
+- Create, retrieve, update, and delete tasks
+- Filter tasks by title
+- Paginate and sort task results
+- Modular backend structure using NestJS
 
-## Installation
+## Tech stack
 
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/nick-0037/Todo-list-api.git
-   cd todo-list-api
-   ```
+- **Language:** TypeScript
+- **Framework:** NestJS 10
+- **Database:** MongoDB with Mongoose
+- **Authentication:** Passport JWT and `@nestjs/jwt`
+- **Validation:** class-validator
+- **Security-related tooling:** NestJS throttler
+- **Testing:** Jest and Supertest
 
-2. Install dependencies:
-   ```bash
-   npm install  
-   ```
+## Getting started
 
-3. Configure environment variables:
-   - Create a .env file in the root of the project.
-   - Add the following variables:
-   ```bash
-   DB_URI=your_mongoDb
-   JWT_SECRET=your_Jwt_Secret
-   ```
+### Prerequisites
 
-4. Run the application:
-   ```bash
-   npm run start
-   ```
+- Node.js
+- npm
+- MongoDB connection string
 
-5. Access the API at `http://localhost:3000`
+### Installation
 
-## API Endpoints
+```bash
+git clone https://github.com/nick-0037/Todo-list-api.git
+cd Todo-list-api
+npm install
+```
+
+### Environment variables
+
+Create a `.env` file in the project root:
+
+```env
+DB_URI=your_mongodb_connection_string
+JWT_SECRET=your_jwt_secret
+```
+
+Use your own local values. Never commit real credentials or production secrets.
+
+### Run in development
+
+```bash
+npm run start:dev
+```
+
+The API is configured to run locally at `http://localhost:3000`.
+
+### Other useful scripts
+
+| Command | Description |
+| --- | --- |
+| `npm run build` | Build the application |
+| `npm start` | Start NestJS |
+| `npm run start:dev` | Start with watch mode |
+| `npm run start:prod` | Run the compiled application |
+| `npm test` | Run unit tests |
+| `npm run test:e2e` | Run end-to-end tests |
+
+## API overview
 
 ### Authentication
-| Method | Endpoint | Description
+
+| Method | Endpoint | Purpose |
 | --- | --- | --- |
-| POST | `/auth/register` |	Register a new user |
-| POST | `/auth/login` | Log in with credentials |
-| POST | `/auth/refresh-token`| Refresh access token
+| POST | `/auth/register` | Register a user |
+| POST | `/auth/login` | Authenticate a user |
+| POST | `/auth/refresh-token` | Refresh an access token |
+
 ### Tasks
 
-| Method | Endpoint |	Description
+| Method | Endpoint | Purpose |
 | --- | --- | --- |
-| POST |	`/todo` |	Create a new task |
-| GET | `/todo`	| Get all tasks with pagination and optional filters |
-| PUT | `/todo/:id` |	Update a task by ID |
-| DELETE | `/todo/:id` | Delete a task by ID |
+| POST | `/todo` | Create a task |
+| GET | `/todo` | List tasks |
+| PUT | `/todo/:id` | Update a task |
+| DELETE | `/todo/:id` | Delete a task |
 
-## Task Retrieval with Filters and Pagination
+### List and filter tasks
 
-### GET /todo
-**Description**: Retrieve a paginated and filtered list of tasks for the authenticated user. You can filter by title, sort results, and specify pagination parameters.
-
-**Query Parameters**
-| Parameter |	Type | Default | Description |
-| --- | --- | --- | --- |
-| page |	number | 1 | The page number for pagination. |
-| limit | number | 10 | The number of tasks per page. |
-| sortOrder | string | desc |	The order of the tasks: asc for ascending or desc for descending. |
-| title |	string | null | Optional. Filters tasks by titles containing the specified string (case-insensitive). |
-
-### Example request
+The task listing endpoint supports pagination, sorting, and title filtering.
 
 ```http
-
 GET /todo?page=1&limit=5&sortOrder=asc&title=meeting
 ```
+
+| Parameter | Description |
+| --- | --- |
+| `page` | Page number (default: 1) |
+| `limit` | Number of tasks per page (default: 10) |
+| `sortOrder` | Sort direction: `asc` or `desc` |
+| `title` | Optional title filter |
+
+## Engineering focus
+
+This project showcases backend concepts including authentication flows, modular API organization, MongoDB integration, request validation, pagination, and automated testing setup.
+
+## Project reference
+
+Built as a learning project inspired by the [roadmap.sh Todo List API challenge](https://roadmap.sh/projects/todo-list-api).
