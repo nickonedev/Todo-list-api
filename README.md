@@ -1,38 +1,109 @@
 # Todo List API
 
-A task-management REST API built with **NestJS, TypeScript, and MongoDB**. It includes user authentication, token refresh, and task listing with filtering and pagination.
+> A task-management REST API with secure authentication, refresh-token rotation, rate limiting, per-user data isolation, filtering and pagination.
+
+![NestJS](https://img.shields.io/badge/NestJS_10-E0234E?style=for-the-badge&logo=nestjs&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?style=for-the-badge&logo=typescript&logoColor=white)
+![MongoDB](https://img.shields.io/badge/MongoDB-47A248?style=for-the-badge&logo=mongodb&logoColor=white)
+![JWT](https://img.shields.io/badge/JWT-000000?style=for-the-badge&logo=jsonwebtokens&logoColor=white)
+![Jest](https://img.shields.io/badge/Jest-C21325?style=for-the-badge&logo=jest&logoColor=white)
+
+## Overview
+
+The backend for a to-do application. Users sign up, log in and manage their own tasks. The focus is on authentication done properly: short-lived access tokens, long-lived refresh tokens that are rotated on every use and stored only as hashes, and global rate limiting against brute-force attempts.
+
+## Authentication flow
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant A as API
+    participant DB as MongoDB
+    C->>A: POST /auth/login
+    A->>DB: Verify bcrypt password
+    A->>DB: Store bcrypt hash of the refresh token
+    A-->>C: accessToken (1h) + refreshToken (7d)
+    C->>A: GET /todo (Bearer accessToken)
+    A-->>C: Only this user's tasks
+    C->>A: POST /auth/refresh-token
+    A->>DB: Compare with stored hash
+    A-->>C: New accessToken + new refreshToken (rotation)
+```
 
 ## Features
 
-- User registration and login
-- JWT-based authentication with access and refresh tokens
-- Create, retrieve, update, and delete tasks
-- Filter tasks by title
-- Paginate and sort task results
-- Modular backend structure using NestJS
+- **Access and refresh tokens**: access tokens expire after 1 hour; refresh tokens last 7 days.
+- **Refresh-token rotation**: every refresh issues a new pair and invalidates the previous token.
+- **Hashed secrets**: passwords and refresh tokens are stored as bcrypt hashes, never in plain text.
+- **Rate limiting**: a global NestJS throttler allows 10 requests per 20 seconds per client.
+- **Per-user isolation**: every task query is scoped to the user ID in the token; other users' tasks return `404`.
+- **Task CRUD** with **pagination**, **sorting** and **case-insensitive title search**.
 
 ## Tech stack
 
-- **Language:** TypeScript
-- **Framework:** NestJS 10
-- **Database:** MongoDB with Mongoose
-- **Authentication:** Passport JWT and `@nestjs/jwt`
-- **Validation:** class-validator
-- **Security-related tooling:** NestJS throttler
-- **Testing:** Jest and Supertest
+| Layer | Technology |
+| --- | --- |
+| Framework | NestJS 10 |
+| Language | TypeScript |
+| Database | MongoDB, Mongoose |
+| Auth | Passport JWT, `@nestjs/jwt`, bcryptjs |
+| Security | `@nestjs/throttler` |
+| Testing | Jest, Supertest |
+
+## API endpoints
+
+### Authentication
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| POST | `/auth/register` | Create an account |
+| POST | `/auth/login` | Get an access token and a refresh token |
+| POST | `/auth/refresh-token` | Exchange a refresh token for a new pair |
+
+### Tasks (require `Authorization: Bearer <accessToken>`)
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| POST | `/todo` | Create a task |
+| GET | `/todo` | List tasks |
+| PUT | `/todo/:id` | Update a task |
+| DELETE | `/todo/:id` | Delete a task |
+
+### Listing, filtering and pagination
+
+```http
+GET /todo?page=1&limit=5&sortOrder=asc&title=meeting
+```
+
+| Parameter | Default | Description |
+| --- | --- | --- |
+| `page` | `1` | Page number |
+| `limit` | `10` | Tasks per page |
+| `sortOrder` | `desc` | `asc` or `desc` by creation date |
+| `title` | | Case-insensitive search in the title |
+
+Example response:
+
+```json
+{
+  "data": [{ "id": 1, "title": "Team meeting", "description": "Prepare the agenda" }],
+  "page": 1,
+  "limit": 5,
+  "total": 1
+}
+```
 
 ## Getting started
 
 ### Prerequisites
 
-- Node.js
-- npm
-- MongoDB connection string
+- Node.js and npm
+- A MongoDB connection string (local or MongoDB Atlas)
 
 ### Installation
 
 ```bash
-git clone https://github.com/nick-0037/Todo-list-api.git
+git clone https://github.com/nickonedev/Todo-list-api.git
 cd Todo-list-api
 npm install
 ```
@@ -42,69 +113,28 @@ npm install
 Create a `.env` file in the project root:
 
 ```env
-DB_URI=your_mongodb_connection_string
-JWT_SECRET=your_jwt_secret
+DB_URI=mongodb://localhost:27017/todo
+JWT_SECRET=change-me
 ```
 
-Use your own local values. Never commit real credentials or production secrets.
-
-### Run in development
+### Run
 
 ```bash
 npm run start:dev
 ```
 
-The API is configured to run locally at `http://localhost:3000`.
+The API runs on `http://localhost:3000`.
 
-### Other useful scripts
+### Scripts
 
 | Command | Description |
 | --- | --- |
-| `npm run build` | Build the application |
-| `npm start` | Start NestJS |
-| `npm run start:dev` | Start with watch mode |
-| `npm run start:prod` | Run the compiled application |
-| `npm test` | Run unit tests |
-| `npm run test:e2e` | Run end-to-end tests |
+| `npm run start:dev` | Start in watch mode |
+| `npm run build` | Compile the project |
+| `npm run start:prod` | Run the compiled build |
+| `npm test` | Run the unit tests |
 
-## API overview
+## Author
 
-### Authentication
-
-| Method | Endpoint | Purpose |
-| --- | --- | --- |
-| POST | `/auth/register` | Register a user |
-| POST | `/auth/login` | Authenticate a user |
-| POST | `/auth/refresh-token` | Refresh an access token |
-
-### Tasks
-
-| Method | Endpoint | Purpose |
-| --- | --- | --- |
-| POST | `/todo` | Create a task |
-| GET | `/todo` | List tasks |
-| PUT | `/todo/:id` | Update a task |
-| DELETE | `/todo/:id` | Delete a task |
-
-### List and filter tasks
-
-The task listing endpoint supports pagination, sorting, and title filtering.
-
-```http
-GET /todo?page=1&limit=5&sortOrder=asc&title=meeting
-```
-
-| Parameter | Description |
-| --- | --- |
-| `page` | Page number (default: 1) |
-| `limit` | Number of tasks per page (default: 10) |
-| `sortOrder` | Sort direction: `asc` or `desc` |
-| `title` | Optional title filter |
-
-## Engineering focus
-
-This project showcases backend concepts including authentication flows, modular API organization, MongoDB integration, request validation, pagination, and automated testing setup.
-
-## Project reference
-
-Built as a learning project inspired by the [roadmap.sh Todo List API challenge](https://roadmap.sh/projects/todo-list-api).
+**Nick Sanchez**, Backend Developer
+[GitHub](https://github.com/nickonedev) · [LinkedIn](https://www.linkedin.com/in/nick-sanchez-277990314/)
